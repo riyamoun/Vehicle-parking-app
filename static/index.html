@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vehicle Parking App V2</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <!-- Chart.js for charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Vue.js -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Axios for API calls -->
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    
+    <style>
+        body {
+            background: linear-gradient(120deg, #4f8cff 0%, #a770ef 100%);
+            min-height: 100vh;
+        }
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .sidebar .nav-link {
+            color: rgba(255,255,255,0.8);
+            border-radius: 10px;
+            margin: 5px 0;
+            transition: all 0.3s;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            color: white;
+            background-color: rgba(255,255,255,0.2);
+        }
+        .main-content {
+            background: rgba(255,255,255,0.7);
+            min-height: 100vh;
+            backdrop-filter: blur(8px);
+        }
+        .glass-card {
+            background: rgba(255,255,255,0.25);
+            border-radius: 25px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255,255,255,0.18);
+            padding: 2.5rem 2rem;
+            transition: box-shadow 0.3s;
+        }
+        .glass-card:hover {
+            box-shadow: 0 16px 40px 0 rgba(31, 38, 135, 0.37);
+        }
+        .login-logo {
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 2px;
+            margin-bottom: 1.5rem;
+            animation: logoPulse 2s infinite alternate;
+        }
+        @keyframes logoPulse {
+            from { text-shadow: 0 0 10px #4f8cff, 0 0 20px #a770ef; }
+            to { text-shadow: 0 0 30px #4f8cff, 0 0 60px #a770ef; }
+        }
+        .login-side {
+            background: linear-gradient(120deg, #4f8cff 0%, #a770ef 100%);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+        .login-form {
+            width: 420px;
+        }
+        .login-form .form-control {
+            border-radius: 12px;
+            font-size: 1.15rem;
+            padding: 0.75rem 1rem;
+            background: rgba(255,255,255,0.7);
+            border: 1px solid #a770ef;
+            box-shadow: 0 2px 8px rgba(80, 80, 180, 0.08);
+        }
+        .login-form .form-control:focus {
+            border-color: #4f8cff;
+            box-shadow: 0 0 0 2px #4f8cff33;
+        }
+        .login-form .btn-primary, .login-form .btn-success {
+            border-radius: 12px;
+            font-size: 1.15rem;
+            font-weight: 600;
+            padding: 0.75rem 0;
+            box-shadow: 0 2px 8px rgba(80, 80, 180, 0.08);
+        }
+        .login-form .btn-primary {
+            background: linear-gradient(90deg, #4f8cff 0%, #a770ef 100%);
+            border: none;
+        }
+        .login-form .btn-success {
+            background: linear-gradient(90deg, #43e97b 0%, #38f9d7 100%);
+            border: none;
+        }
+        .login-form .btn-link {
+            color: #4f8cff;
+            font-weight: 500;
+        }
+        .login-form .btn-link:hover {
+            color: #a770ef;
+        }
+        .show-password-toggle {
+            position: absolute;
+            right: 18px;
+            top: 38px;
+            cursor: pointer;
+            color: #4f8cff;
+            font-size: 1.2rem;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Professional Hero Section */
+        .hero-bg {
+            background: url('https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80') center center/cover no-repeat;
+            min-height: 450px;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, #4f8cffaa 0%, #a770efaa 50%, #667eeaaa 100%);
+            z-index: 1;
+            animation: gradientShift 8s ease-in-out infinite;
+        }
+        @keyframes gradientShift {
+            0%, 100% { background: linear-gradient(135deg, #4f8cffaa 0%, #a770efaa 50%, #667eeaaa 100%); }
+            50% { background: linear-gradient(135deg, #667eeaaa 0%, #4f8cffaa 50%, #a770efaa 100%); }
+        }
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            color: #fff;
+            padding: 4rem 2rem 3rem 2rem;
+            text-align: center;
+            animation: heroFloat 3s ease-in-out infinite;
+        }
+        @keyframes heroFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        .hero-particles {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            z-index: 1;
+            pointer-events: none;
+        }
+        .particle {
+            position: absolute;
+            background: rgba(255,255,255,0.3);
+            border-radius: 50%;
+            animation: particleFloat 6s ease-in-out infinite;
+        }
+        .particle:nth-child(1) { width: 8px; height: 8px; top: 20%; left: 10%; animation-delay: 0s; }
+        .particle:nth-child(2) { width: 12px; height: 12px; top: 60%; left: 80%; animation-delay: 2s; }
+        .particle:nth-child(3) { width: 6px; height: 6px; top: 80%; left: 20%; animation-delay: 4s; }
+        .particle:nth-child(4) { width: 10px; height: 10px; top: 30%; left: 90%; animation-delay: 1s; }
+        @keyframes particleFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); opacity: 0.3; }
+            50% { transform: translateY(-20px) rotate(180deg); opacity: 0.8; }
+        }
+        
+        /* Enhanced Dashboard Cards */
+        .dashboard-cards {
+            margin-top: -120px;
+            z-index: 3;
+            position: relative;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(102, 126, 234, 0.25);
+            padding: 2rem 1.5rem;
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s ease;
+            cursor: pointer;
+        }
+        .stat-card:hover {
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 20px 40px rgba(102, 126, 234, 0.4);
+        }
+        .stat-card .stat-icon {
+            position: absolute;
+            top: -20px; right: 20px;
+            font-size: 4rem;
+            opacity: 0.15;
+            animation: iconPulse 2s ease-in-out infinite;
+        }
+        @keyframes iconPulse {
+            0%, 100% { transform: scale(1); opacity: 0.15; }
+            50% { transform: scale(1.1); opacity: 0.25; }
+        }
+        .stat-card .stat-label {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-top: 0.8rem;
+            letter-spacing: 0.5px;
+        }
+        .stat-card h3 {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin: 0.5rem 0;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        /* Professional Parking Cards */
+        .parking-lot-card {
+            border-radius: 20px;
+            box-shadow: 0 6px 25px rgba(79, 140, 255, 0.15);
+            background: rgba(255,255,255,0.95);
+            border: none;
+            margin-bottom: 2rem;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        .parking-lot-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 6px;
+            height: 100%;
+            background: linear-gradient(135deg, #4f8cff 0%, #a770ef 100%);
+            transition: width 0.3s ease;
+        }
+        .parking-lot-card:hover::before {
+            width: 12px;
+        }
+        .parking-lot-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 15px 45px rgba(79, 140, 255, 0.25);
+        }
+        
+        /* Enhanced Dashboard Background */
+        .dashboard-bg {
+            background: linear-gradient(120deg, #f0f4ff 0%, #e8f0fe 50%, #f8f9ff 100%);
+            min-height: 100vh;
+            position: relative;
+        }
+        .dashboard-section-title {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: #2c3e50;
+            margin-bottom: 2rem;
+            letter-spacing: 1px;
+            position: relative;
+        }
+        .dashboard-section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -8px; left: 0;
+            width: 60px;
+            height: 4px;
+            background: linear-gradient(90deg, #4f8cff 0%, #a770ef 100%);
+            border-radius: 2px;
+        }
+        
+        /* Animated Icons */
+        .dashboard-icon {
+            font-size: 1.8rem;
+            color: #4f8cff;
+            margin-right: 0.8rem;
+            animation: iconBounce 2s ease-in-out infinite;
+        }
+        @keyframes iconBounce {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-3px); }
+        }
+        
+        /* Professional Details */
+        .dashboard-details {
+            font-size: 1.1rem;
+            color: #2c3e50;
+            line-height: 1.6;
+        }
+        .dashboard-details strong {
+            color: #4f8cff;
+            font-weight: 600;
+        }
+        .dashboard-details .progress {
+            height: 12px;
+            border-radius: 10px;
+            background: rgba(79, 140, 255, 0.1);
+        }
+        .dashboard-details .progress-bar {
+            border-radius: 10px;
+            background: linear-gradient(90deg, #4f8cff 0%, #a770ef 100%);
+        }
+        
+        /* Loading Animations */
+        .loading-pulse {
+            animation: loadingPulse 1.5s ease-in-out infinite;
+        }
+        @keyframes loadingPulse {
+            0%, 100% { opacity: 0.6; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.05); }
+        }
+        
+        /* Enhanced Interactive Elements */
+        .parking-lot-card {
+            animation: fadeInUp 0.6s ease-out forwards;
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        .parking-lot-card:nth-child(1) { animation-delay: 0.1s; }
+        .parking-lot-card:nth-child(2) { animation-delay: 0.2s; } 
+        .parking-lot-card:nth-child(3) { animation-delay: 0.3s; }
+        .parking-lot-card:nth-child(4) { animation-delay: 0.4s; }
+        .parking-lot-card:nth-child(5) { animation-delay: 0.5s; }
+        .parking-lot-card:nth-child(6) { animation-delay: 0.6s; }
+        
+        @keyframes fadeInUp {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        /* Smooth Transitions */
+        .btn, .badge, .card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        
+        .badge:hover {
+            transform: scale(1.05);
+        }
+        
+        /* Progress Bar Animation */
+        .progress-bar {
+            transition: width 0.8s ease-in-out;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            animation: progressShine 2s infinite;
+        }
+        
+        @keyframes progressShine {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        
+        /* Ripple Effect */
+        .btn {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 0; height: 0;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.3);
+            transition: all 0.3s ease;
+            transform: translate(-50%, -50%);
+        }
+        
+        .btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- Loading Screen -->
+        <div v-if="loading" class="loading">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+
+        <!-- Login Screen -->
+        <div v-else-if="!isAuthenticated" class="container-fluid vh-100">
+            <div class="row h-100">
+                <div class="col-md-6 login-side">
+                    <div class="text-center w-100">
+                        <div class="login-logo">🚗 ParkEasy</div>
+                        <p class="lead mb-3" style="font-size:1.3rem;">Smart Vehicle Parking Management System</p>
+                        <p style="font-size:1.1rem;">Find and book parking spots with ease</p>
+                    </div>
+                </div>
+                <div class="col-md-6 d-flex align-items-center justify-content-center">
+                    <div class="glass-card login-form position-relative">
+                        <h3 class="text-center mb-4" style="font-weight:700;letter-spacing:1px;">
+                            {{ showRegister ? 'Create Account' : 'Welcome Back' }}
+                        </h3>
+                        <!-- Alert Messages -->
+                        <div v-if="alert.message" :class="'alert alert-' + alert.type" class="alert-dismissible fade show">
+                            {{ alert.message }}
+                            <button type="button" class="btn-close" @click="clearAlert()"></button>
+                        </div>
+                        <!-- Login Form -->
+                        <form v-if="!showRegister" @submit.prevent="login()" autocomplete="off">
+                            <div class="mb-3 position-relative">
+                                <label class="form-label">Username</label>
+                                <input type="text" v-model="loginForm.username" class="form-control" required autocomplete="username">
+                            </div>
+                            <div class="mb-3 position-relative">
+                                <label class="form-label">Password</label>
+                                <input :type="showLoginPassword ? 'text' : 'password'" v-model="loginForm.password" class="form-control" required autocomplete="current-password">
+                                <span class="show-password-toggle" @click="showLoginPassword = !showLoginPassword">
+                                    <i :class="showLoginPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+                                </span>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 mb-3" :disabled="loginLoading">
+                                <span v-if="loginLoading" class="spinner-border spinner-border-sm me-2"></span>
+                                Sign In
+                            </button>
+                        </form>
+                        <!-- Register Form -->
+                        <form v-else @submit.prevent="register()" autocomplete="off">
+                            <div class="mb-3 position-relative">
+                                <label class="form-label">Full Name</label>
+                                <input type="text" v-model="registerForm.name" class="form-control" required autocomplete="name">
+                            </div>
+                            <div class="mb-3 position-relative">
+                                <label class="form-label">Age</label>
+                                <input type="number" v-model="registerForm.age" class="form-control" required min="18" autocomplete="age">
+                            </div>
+                            <div class="mb-3 position-relative">
+                                <label class="form-label">Username</label>
+                                <input type="text" v-model="registerForm.username" class="form-control" required autocomplete="username">
+                            </div>
+                            <div class="mb-3 position-relative">
+                                <label class="form-label">Password</label>
+                                <input :type="showRegisterPassword ? 'text' : 'password'" v-model="registerForm.password" class="form-control" required autocomplete="new-password">
+                                <span class="show-password-toggle" @click="showRegisterPassword = !showRegisterPassword">
+                                    <i :class="showRegisterPassword ? 'fas fa-eye-slash' : 'fas fa-eye'"></i>
+                                </span>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100 mb-3" :disabled="registerLoading">
+                                <span v-if="registerLoading" class="spinner-border spinner-border-sm me-2"></span>
+                                Create Account
+                            </button>
+                        </form>
+                        <div class="text-center mt-2">
+                            <button class="btn btn-link" @click="showRegister = !showRegister">
+                                {{ showRegister ? 'Already have an account? Sign In' : "Don't have an account? Sign Up" }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Application -->
+        <div v-else class="container-fluid">
+            <div class="row">
+                <!-- Sidebar -->
+                <nav class="col-md-2 d-md-block sidebar">
+                    <div class="position-sticky pt-3">
+                        <div class="text-center text-white mb-4">
+                            <h5>🚗 ParkEasy</h5>
+                            <small>{{ user.name }} ({{ user.role }})</small>
+                        </div>
+                        
+                        <!-- Admin Menu -->
+                        <ul v-if="user.role === 'admin'" class="nav flex-column">
+                            <li class="nav-item">
+                                <a class="nav-link" :class="{active: currentView === 'admin-dashboard'}" 
+                                   @click="setView('admin-dashboard')">
+                                    <i class="fas fa-tachometer-alt me-2"></i> Dashboard
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" :class="{active: currentView === 'new-parking-lot'}" 
+                                   @click="setView('new-parking-lot')">
+                                    <i class="fas fa-plus me-2"></i> New Parking Lot
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" :class="{active: currentView === 'parking-lots'}" 
+                                   @click="setView('parking-lots')">
+                                    <i class="fas fa-parking me-2"></i> View/Edit Parking Lots
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" :class="{active: currentView === 'spot-status'}" 
+                                   @click="setView('spot-status'); loadSpotStatus()">
+                                    <i class="fas fa-car me-2"></i> Occupancy Spot Details
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" :class="{active: currentView === 'users'}" 
+                                   @click="setView('users')">
+                                    <i class="fas fa-users me-2"></i> Users
+                                </a>
+                            </li>
+                        </ul>
+
+                        <!-- User Menu -->
+                        <ul v-else class="nav flex-column">
+                            <li class="nav-item">
+                                <a class="nav-link" :class="{active: currentView === 'user-dashboard'}" 
+                                   @click="setView('user-dashboard')">
+                                    <i class="fas fa-tachometer-alt me-2"></i> Dashboard
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" :class="{active: currentView === 'parking-history'}" 
+                                   @click="setView('parking-history'); loadParkingHistory()">
+                                    <i class="fas fa-history me-2"></i> Parking History
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" :class="{active: currentView === 'my-bookings'}" 
+                                   @click="setView('my-bookings')">
+                                    <i class="fas fa-calendar-check me-2"></i> Current Booking
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" :class="{active: currentView === 'profile'}" 
+                                   @click="setView('profile')">
+                                    <i class="fas fa-user me-2"></i> Profile
+                                </a>
+                            </li>
+                        </ul>
+
+                        <!-- Common Menu Items -->
+                        <hr class="text-white-50">
+                        <ul class="nav flex-column">
+                            <li class="nav-item">
+                                <a class="nav-link" @click="logout()">
+                                    <i class="fas fa-sign-out-alt me-2"></i> Logout
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                </nav>
+
+                <!-- Main Content -->
+                <main class="col-md-10 ms-sm-auto main-content">
+                    <div class="container-fluid py-4">
+                        <!-- Alert Messages -->
+                        <div v-if="alert.message" :class="'alert alert-' + alert.type" class="alert-dismissible fade show">
+                            {{ alert.message }}
+                            <button type="button" class="btn-close" @click="clearAlert()"></button>
+                        </div>
+
+                        <!-- Dynamic Content Based on Current View -->
+                        <div v-if="pageLoading" class="loading">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+
+                        <!-- Admin Dashboard -->
+                        <div v-else-if="currentView === 'admin-dashboard'" class="fade-in">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h2>Admin Dashboard</h2>
+                                <button class="btn btn-primary" @click="setView('new-parking-lot')">
+                                    <i class="fas fa-plus me-2"></i>New Parking Lot
+                                </button>
+                            </div>
+                            
+                            <!-- Statistics Cards -->
+                            <div class="row mb-4">
+                                <div class="col-md-3">
+                                    <div class="card stat-card">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-parking fa-2x mb-2"></i>
+                                            <h3>{{ adminData.statistics?.total_lots || 0 }}</h3>
+                                            <p class="mb-0">Total Lots</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card stat-card">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-car fa-2x mb-2"></i>
+                                            <h3>{{ adminData.statistics?.total_spots || 0 }}</h3>
+                                            <p class="mb-0">Total Spots</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card stat-card">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-check-circle fa-2x mb-2"></i>
+                                            <h3>{{ adminData.statistics?.occupied_spots || 0 }}</h3>
+                                            <p class="mb-0">Occupied</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card stat-card">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-users fa-2x mb-2"></i>
+                                            <h3>{{ adminData.statistics?.total_users || 0 }}</h3>
+                                            <p class="mb-0">Total Users</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Parking Lots Management -->
+                            <div class="row mb-4">
+                                <div class="col-md-8">
+                                    <div class="card">
+                                        <div class="card-header d-flex justify-content-between align-items-center">
+                                            <h5>Parking Lots Management</h5>
+                                            <button class="btn btn-outline-primary btn-sm" @click="setView('parking-lots')">
+                                                View All
+                                            </button>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="table-responsive">
+                                                <table class="table table-hover">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Name</th>
+                                                            <th>Location</th>
+                                                            <th>Price/hr</th>
+                                                            <th>Occupancy</th>
+                                                            <th>Action</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <tr v-for="lot in adminData.parking_lots?.slice(0,5)" :key="lot.id">
+                                                            <td><strong>{{ lot.name }}</strong></td>
+                                                            <td>{{ lot.prime_location_name }}</td>
+                                                            <td>₹{{ lot.price }}</td>
+                                                            <td>
+                                                                <div class="progress" style="height: 20px;">
+                                                                    <div class="progress-bar bg-info" 
+                                                                         :style="{width: ((lot.max_spots - (lot.available_spots || 0)) / lot.max_spots * 100) + '%'}">
+                                                                        {{ lot.max_spots - (lot.available_spots || 0) }}/{{ lot.max_spots }}
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                            <td>
+                                                                <button class="btn btn-sm btn-outline-info me-1" 
+                                                                        @click="editParkingLot(lot)">
+                                                                    <i class="fas fa-edit"></i>
+                                                                </button>
+                                                                <button class="btn btn-sm btn-outline-danger" 
+                                                                        @click="deleteParkingLot(lot.id)">
+                                                                    <i class="fas fa-trash"></i>
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5>Quick Stats</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <canvas id="quickStatsChart" height="200"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Charts Row -->
+                            <div class="row mb-4">
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5>Occupancy by Parking Lot</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <canvas id="occupancyChart" height="200"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5>Booking Trends</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <canvas id="trendsChart" height="200"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- New Parking Lot Form -->
+                        <div v-else-if="currentView === 'new-parking-lot'" class="fade-in">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h2>New Parking Lot</h2>
+                                <button class="btn btn-secondary" @click="setView('admin-dashboard')">
+                                    <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                                </button>
+                            </div>
+                            
+                            <div class="row justify-content-center">
+                                <div class="col-md-8">
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <form @submit.prevent="createParkingLot()">
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Parking Lot Name *</label>
+                                                            <input type="text" v-model="parkingLotForm.name" 
+                                                                   class="form-control" required 
+                                                                   placeholder="e.g., Central Mall Parking">
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Prime Location *</label>
+                                                            <input type="text" v-model="parkingLotForm.prime_location_name" 
+                                                                   class="form-control" required 
+                                                                   placeholder="e.g., Connaught Place">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Price per Hour (₹) *</label>
+                                                            <input type="number" v-model="parkingLotForm.price" 
+                                                                   class="form-control" required min="1" step="0.01"
+                                                                   placeholder="50.00">
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Number of Spots *</label>
+                                                            <input type="number" v-model="parkingLotForm.max_spots" 
+                                                                   class="form-control" required min="1" max="100"
+                                                                   placeholder="20">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">Address *</label>
+                                                    <textarea v-model="parkingLotForm.address" 
+                                                              class="form-control" required rows="2"
+                                                              placeholder="Complete address of the parking lot"></textarea>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">Pin Code *</label>
+                                                    <input type="text" v-model="parkingLotForm.pincode" 
+                                                           class="form-control" required pattern="[0-9]{6}"
+                                                           placeholder="110001" maxlength="6">
+                                                </div>
+                                                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                                    <button type="button" class="btn btn-secondary me-md-2" 
+                                                            @click="setView('admin-dashboard')">
+                                                        Cancel
+                                                    </button>
+                                                    <button type="submit" class="btn btn-primary" 
+                                                            :disabled="parkingLotLoading">
+                                                        <span v-if="parkingLotLoading" 
+                                                              class="spinner-border spinner-border-sm me-2"></span>
+                                                        Create Parking Lot
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Parking Lots List -->
+                        <div v-else-if="currentView === 'parking-lots'" class="fade-in">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h2>Manage Parking Lots</h2>
+                                <button class="btn btn-primary" @click="setView('new-parking-lot')">
+                                    <i class="fas fa-plus me-2"></i>Add New Lot
+                                </button>
+                            </div>
+                            
+                            <div class="row">
+                                <div v-for="lot in adminData.parking_lots" :key="lot.id" class="col-md-6 col-lg-4 mb-4">
+                                    <div class="card h-100">
+                                        <div class="card-header d-flex justify-content-between align-items-center">
+                                            <h5 class="mb-0">{{ lot.name }}</h5>
+                                            <div class="dropdown">
+                                                <button class="btn btn-outline-secondary btn-sm" type="button" 
+                                                        data-bs-toggle="dropdown">
+                                                    <i class="fas fa-ellipsis-v"></i>
+                                                </button>
+                                                <ul class="dropdown-menu">
+                                                    <li><a class="dropdown-item" href="#" @click="editParkingLot(lot)">
+                                                        <i class="fas fa-edit me-2"></i>Edit</a></li>
+                                                    <li><a class="dropdown-item text-danger" href="#" 
+                                                           @click="deleteParkingLot(lot.id)">
+                                                        <i class="fas fa-trash me-2"></i>Delete</a></li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                        <div class="card-body">
+                                            <p class="card-text">
+                                                <i class="fas fa-map-marker-alt me-2 text-primary"></i>
+                                                {{ lot.prime_location_name }}<br>
+                                                <i class="fas fa-money-bill-wave me-2 text-success"></i>
+                                                ₹{{ lot.price }}/hour<br>
+                                                <i class="fas fa-car me-2 text-info"></i>
+                                                {{ lot.max_spots }} total spots
+                                            </p>
+                                            <div class="mb-2">
+                                                <small class="text-muted">Occupancy</small>
+                                                <div class="progress" style="height: 8px;">
+                                                    <div class="progress-bar bg-info" 
+                                                         :style="{width: ((lot.max_spots - (lot.available_spots || 0)) / lot.max_spots * 100) + '%'}">
+                                                    </div>
+                                                </div>
+                                                <small class="text-muted">
+                                                    {{ lot.max_spots - (lot.available_spots || 0) }}/{{ lot.max_spots }} occupied
+                                                </small>
+                                            </div>
+                                        </div>
+                                        <div class="card-footer">
+                                            <small class="text-muted">{{ lot.address }}, {{ lot.pincode }}</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Spot Status View -->
+                        <div v-else-if="currentView === 'spot-status'" class="fade-in">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h2>Parking Spot Status</h2>
+                                <div class="btn-group">
+                                    <button class="btn btn-outline-info" @click="loadSpotStatus()">
+                                        <i class="fas fa-sync me-2"></i>Refresh
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <div class="table-responsive">
+                                                <table class="table table-hover">
+                                                    <thead class="table-dark">
+                                                        <tr>
+                                                            <th>Spot ID</th>
+                                                            <th>Parking Lot</th>
+                                                            <th>Status</th>
+                                                            <th>User</th>
+                                                            <th>Parking Time</th>
+                                                            <th>Duration</th>
+                                                            <th>Cost</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <tr v-for="spot in spotsData" :key="spot.id">
+                                                            <td><strong>#{{ spot.id }}</strong></td>
+                                                            <td>{{ spot.lot_name }}</td>
+                                                            <td>
+                                                                <span class="badge" 
+                                                                      :class="spot.status === 'O' ? 'bg-danger' : 'bg-success'">
+                                                                    {{ spot.status === 'O' ? 'Occupied' : 'Available' }}
+                                                                </span>
+                                                            </td>
+                                                            <td>{{ spot.user_name || '-' }}</td>
+                                                            <td>{{ spot.parking_timestamp ? formatDateTime(spot.parking_timestamp) : '-' }}</td>
+                                                            <td>{{ spot.parking_timestamp ? calculateDuration(spot.parking_timestamp) : '-' }}</td>
+                                                            <td>{{ spot.parking_cost ? '₹' + spot.parking_cost : '-' }}</td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- User Dashboard -->
+                        <div v-else-if="currentView === 'user-dashboard'" class="dashboard-bg fade-in">
+                            <!-- Enhanced Hero Section -->
+                            <div class="hero-bg">
+                                <div class="hero-particles">
+                                    <div class="particle"></div>
+                                    <div class="particle"></div>
+                                    <div class="particle"></div>
+                                    <div class="particle"></div>
+                                </div>
+                                <div class="hero-overlay"></div>
+                                <div class="hero-content">
+                                    <div class="mb-3">
+                                        <i class="fas fa-car-side" style="font-size:3rem;margin-bottom:1rem;"></i>
+                                    </div>
+                                    <h1 style="font-size:3.2rem;font-weight:900;letter-spacing:2px;text-shadow:0 4px 8px rgba(0,0,0,0.3);">
+                                        Welcome back, {{ user.name }}! 👋
+                                    </h1>
+                                    <p style="font-size:1.4rem;margin:1.5rem 0;text-shadow:0 2px 4px rgba(0,0,0,0.2);">
+                                        Your smart parking command center
+                                    </p>
+                                    <div class="dashboard-sub" style="font-size:1.1rem;max-width:600px;margin:0 auto 2.5rem auto;">
+                                        🌟 Discover available spots • 🚗 Book instantly • 📊 Track your history • 💰 Manage expenses
+                                    </div>
+                                    <div>
+                                        <button class="btn btn-outline-light btn-lg me-3" @click="setView('parking-history')" style="border-width:2px;font-weight:600;">
+                                            <i class="fas fa-chart-line me-2"></i>View Analytics
+                                        </button>
+                                        <button class="btn btn-light btn-lg" @click="exportCsv" :disabled="exportingCsv" style="font-weight:600;color:#4f8cff;">
+                                            <i class="fas fa-download me-2"></i>{{ exportingCsv ? 'Exporting...' : 'Export Data' }}
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Dashboard Cards -->
+                            <div class="row dashboard-cards">
+                                <div class="col-md-3">
+                                    <div class="stat-card">
+                                        <span class="stat-icon"><i class="fas fa-calendar-alt"></i></span>
+                                        <h3>{{ userData.statistics?.total_bookings || 0 }}</h3>
+                                        <div class="stat-label">Total Bookings</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="stat-card">
+                                        <span class="stat-icon"><i class="fas fa-money-bill-wave"></i></span>
+                                        <h3>₹{{ userData.statistics?.total_cost || 0 }}</h3>
+                                        <div class="stat-label">Total Spent</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="stat-card">
+                                        <span class="stat-icon"><i class="fas fa-clock"></i></span>
+                                        <h3>{{ userData.statistics?.average_duration_hours || 0 }}</h3>
+                                        <div class="stat-label">Avg. Duration (hrs)</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="stat-card">
+                                        <span class="stat-icon"><i class="fas fa-star"></i></span>
+                                        <h3>{{ userData.statistics?.most_used_lot || 'None' }}</h3>
+                                        <div class="stat-label">Favorite Location</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Current Booking -->
+                            <div class="row mb-4" v-if="userData.current_booking">
+                                <div class="col-12">
+                                    <div class="card border-primary">
+                                        <div class="card-header bg-primary text-white">
+                                            <h5 class="mb-0"><i class="fas fa-car me-2"></i>Current Booking</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row">
+                                                <div class="col-md-8">
+                                                    <p class="mb-2"><strong>Location:</strong> {{ userData.current_booking.lot_name || 'N/A' }}</p>
+                                                    <p class="mb-2"><strong>Spot:</strong> #{{ userData.current_booking.spot_id || 'N/A' }}</p>
+                                                    <p class="mb-2"><strong>Since:</strong> {{ formatDateTime(userData.current_booking.parking_timestamp) }}</p>
+                                                    <p class="mb-2"><strong>Duration:</strong> {{ calculateDuration(userData.current_booking.parking_timestamp) }}</p>
+                                                    <p class="mb-0"><strong>Cost so far:</strong> ₹{{ userData.current_booking.current_cost || '0' }}</p>
+                                                </div>
+                                                <div class="col-md-4 text-end">
+                                                    <button class="btn btn-warning btn-lg" @click="releaseSpot()">
+                                                        <i class="fas fa-sign-out-alt me-2"></i>Release Spot
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Browse Available Parking Lots -->
+                            <div class="container-fluid px-4 py-4">
+                                <div class="row mb-4">
+                                    <div class="col-12">
+                                        <div class="d-flex justify-content-between align-items-center mb-4">
+                                            <div>
+                                                <h2 class="dashboard-section-title">
+                                                    <i class="fas fa-map-marked-alt dashboard-icon"></i>
+                                                    Discover Parking Spots
+                                                </h2>
+                                                <p class="text-muted" style="font-size:1.1rem;margin-top:-0.5rem;">
+                                                    🎯 Find the perfect spot near you • Real-time availability
+                                                </p>
+                                            </div>
+                                            <div class="btn-group" style="box-shadow:0 4px 12px rgba(79,140,255,0.15);">
+                                                <button class="btn btn-outline-primary" @click="sortLots('price')" style="border-radius:12px 0 0 12px;">
+                                                    <i class="fas fa-dollar-sign me-1"></i>By Price
+                                                </button>
+                                                <button class="btn btn-outline-primary" @click="sortLots('availability')" style="border-radius:0 12px 12px 0;">
+                                                    <i class="fas fa-chart-bar me-1"></i>By Availability
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="container-fluid px-4">
+                                <div class="row">
+                                    <div v-for="lot in userData.parking_lots" :key="lot.id" class="col-md-6 col-xl-4 mb-4">
+                                        <div class="parking-lot-card h-100">
+                                            <div class="card-header" style="background:rgba(79,140,255,0.05);border:none;padding:1.5rem;">
+                                                <div class="d-flex justify-content-between align-items-start">
+                                                    <div>
+                                                        <h5 class="mb-1" style="font-weight:700;color:#2c3e50;">
+                                                            <i class="fas fa-building me-2" style="color:#4f8cff;"></i>
+                                                            {{ lot.name }}
+                                                        </h5>
+                                                        <p class="text-muted mb-0" style="font-size:0.95rem;">
+                                                            <i class="fas fa-map-marker-alt me-1"></i>{{ lot.prime_location_name }}
+                                                        </p>
+                                                    </div>
+                                                    <span class="badge fs-6" 
+                                                          :class="{'bg-success': (lot.available_spots || 0) > 5, 'bg-warning': (lot.available_spots || 0) <= 5 && (lot.available_spots || 0) > 0, 'bg-danger': (lot.available_spots || 0) === 0}"
+                                                          style="padding:0.5rem 1rem;border-radius:12px;">
+                                                        <i class="fas fa-car me-1"></i>{{ lot.available_spots || 0 }} spots
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div class="card-body dashboard-details" style="padding:1.5rem;">
+                                                <div class="row g-3 mb-3">
+                                                    <div class="col-6">
+                                                        <div class="d-flex align-items-center">
+                                                            <div class="me-3" style="width:40px;height:40px;background:rgba(40,167,69,0.1);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+                                                                <i class="fas fa-rupee-sign text-success"></i>
+                                                            </div>
+                                                            <div>
+                                                                <div style="font-size:1.2rem;font-weight:700;color:#28a745;">₹{{ lot.price }}</div>
+                                                                <small class="text-muted">per hour</small>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-6">
+                                                        <div class="d-flex align-items-center">
+                                                            <div class="me-3" style="width:40px;height:40px;background:rgba(79,140,255,0.1);border-radius:12px;display:flex;align-items:center;justify-content:center;">
+                                                                <i class="fas fa-clock text-primary"></i>
+                                                            </div>
+                                                            <div>
+                                                                <div style="font-size:1.1rem;font-weight:600;color:#4f8cff;">24/7</div>
+                                                                <small class="text-muted">available</small>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="mb-3">
+                                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                                        <span style="font-weight:600;color:#2c3e50;">Occupancy</span>
+                                                        <span class="text-muted">{{ ((lot.total_spots || lot.max_spots || 1) - (lot.available_spots || 0)) }}/{{ lot.total_spots || lot.max_spots || 1 }}</span>
+                                                    </div>
+                                                    <div class="progress" style="height:8px;">
+                                                        <div class="progress-bar" 
+                                                             :class="{'bg-success': (lot.available_spots || 0) > 5, 'bg-warning': (lot.available_spots || 0) <= 5 && (lot.available_spots || 0) > 0, 'bg-danger': (lot.available_spots || 0) === 0}"
+                                                             :style="{width: (((lot.total_spots || lot.max_spots || 1) - (lot.available_spots || 0)) / (lot.total_spots || lot.max_spots || 1) * 100) + '%'}">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="mb-3">
+                                                    <small class="text-muted d-flex align-items-center">
+                                                        <i class="fas fa-map-marker-alt me-2"></i>
+                                                        {{ lot.address }}
+                                                    </small>
+                                                </div>
+                                                
+                                                <div class="d-flex align-items-center text-muted mb-3" style="font-size:0.9rem;">
+                                                    <i class="fas fa-shield-alt me-2 text-success"></i>Secure parking
+                                                    <i class="fas fa-video ms-3 me-2 text-info"></i>CCTV monitored
+                                                </div>
+                                            </div>
+                                            <div class="card-footer" style="border:none;padding:1.5rem;background:transparent;">
+                                                <button class="btn w-100" 
+                                                        :class="(lot.available_spots || 0) === 0 ? 'btn-secondary' : 'btn-primary'"
+                                                        :style="(lot.available_spots || 0) === 0 ? '' : 'background:linear-gradient(90deg, #4f8cff 0%, #a770ef 100%);border:none;border-radius:12px;font-weight:600;padding:0.8rem;'"
+                                                        @click="bookSpot(lot.id)"
+                                                        :disabled="userData.current_booking || (lot.available_spots || 0) === 0">
+                                                    <i :class="(lot.available_spots || 0) === 0 ? 'fas fa-ban' : 'fas fa-parking'" class="me-2"></i>
+                                                    {{ (lot.available_spots || 0) === 0 ? 'Fully Occupied' : 'Book Now' }}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- No available lots message -->
+                            <div v-if="!userData.parking_lots || userData.parking_lots.length === 0" class="text-center py-5">
+                                <i class="fas fa-parking fa-4x text-muted mb-3"></i>
+                                <h4 class="text-muted">No parking lots available</h4>
+                                <p class="text-muted">Please check back later or contact support.</p>
+                            </div>
+                        </div>
+
+                        <!-- Parking History View -->
+                        <div v-else-if="currentView === 'parking-history'" class="fade-in">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h2>Parking History</h2>
+                                <div>
+                                    <div class="btn-group me-2">
+                                        <button class="btn btn-outline-success" @click="exportCsv" :disabled="exportingCsv">
+                                            <span v-if="exportingCsv" class="spinner-border spinner-border-sm me-2"></span>
+                                            <i v-else class="fas fa-file-csv me-2"></i>{{ exportingCsv ? 'Exporting...' : 'Export CSV' }}
+                                        </button>
+                                        <button v-if="exportingCsv" class="btn btn-outline-danger" @click="cancelExport">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                    </div>
+                                    <button class="btn btn-secondary" @click="setView('user-dashboard')">
+                                        <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- History Statistics -->
+                            <div class="row mb-4">
+                                <div class="col-md-3">
+                                    <div class="card stat-card">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-calendar fa-2x mb-2 text-primary"></i>
+                                            <h3>{{ (parkingHistory && parkingHistory.length) || 0 }}</h3>
+                                            <p class="mb-0">Total Bookings</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card stat-card">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-money-bill-wave fa-2x mb-2 text-success"></i>
+                                            <h3>₹{{ calculateTotalSpent() }}</h3>
+                                            <p class="mb-0">Total Spent</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card stat-card">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-clock fa-2x mb-2 text-info"></i>
+                                            <h3>{{ calculateTotalHours() }}</h3>
+                                            <p class="mb-0">Total Hours</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="card stat-card">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-star fa-2x mb-2 text-warning"></i>
+                                            <h3>{{ getFavoriteLocation() }}</h3>
+                                            <p class="mb-0">Favorite Location</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- History Chart -->
+                            <div class="row mb-4">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5>Booking History Chart</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <canvas id="historyChart" height="100"></canvas>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- History Table -->
+                            <div class="row">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5>Booking Details</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="table-responsive">
+                                                <table class="table table-hover">
+                                                    <thead class="table-dark">
+                                                        <tr>
+                                                            <th>Date</th>
+                                                            <th>Location</th>
+                                                            <th>Spot</th>
+                                                            <th>Duration</th>
+                                                            <th>Cost</th>
+                                                            <th>Status</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <tr v-for="booking in (parkingHistory || [])" :key="booking.id">
+                                                            <td>{{ formatDate(booking.parking_timestamp) }}</td>
+                                                            <td>{{ booking.lot_name || 'N/A' }}</td>
+                                                            <td>#{{ booking.spot_id || 'N/A' }}</td>
+                                                            <td>{{ calculateBookingDuration(booking) }}</td>
+                                                            <td>₹{{ booking.total_cost || booking.parking_cost || 0 }}</td>
+                                                            <td>
+                                                                <span class="badge" 
+                                                                      :class="booking.leaving_timestamp ? 'bg-success' : 'bg-primary'">
+                                                                    {{ booking.leaving_timestamp ? 'Completed' : 'Active' }}
+                                                                </span>
+                                                            </td>
+                                                        </tr>
+                                                    </tbody>
+                                                </table>
+                                            </div>
+                                            <div v-if="!parkingHistory || parkingHistory.length === 0" class="text-center py-4">
+                                                <i class="fas fa-history fa-3x text-muted mb-3"></i>
+                                                <h5 class="text-muted">No parking history</h5>
+                                                <p class="text-muted">Your booking history will appear here.</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Current Booking View -->
+                        <div v-else-if="currentView === 'my-bookings'" class="fade-in">
+                            <h2>Current Booking</h2>
+                            <div v-if="currentBooking" class="card mt-3">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <p class="mb-2"><strong>Location:</strong> {{ currentBooking.lot_name || 'N/A' }}</p>
+                                            <p class="mb-2"><strong>Spot:</strong> #{{ currentBooking.spot_id || 'N/A' }}</p>
+                                            <p class="mb-2"><strong>Since:</strong> {{ formatDateTime(currentBooking.parking_timestamp) }}</p>
+                                            <p class="mb-0"><strong>Duration:</strong> {{ calculateDuration(currentBooking.parking_timestamp) }}</p>
+                                        </div>
+                                        <button class="btn btn-danger" @click="releaseSpotFromView" :disabled="actionLoading">
+                                            <i class="fas fa-door-open me-2"></i>Release Spot
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div v-else class="text-center py-5">
+                                <i class="fas fa-parking fa-3x text-muted mb-3"></i>
+                                <h5 class="text-muted">No active booking</h5>
+                                <p class="text-muted">Go to Dashboard to book a spot.</p>
+                            </div>
+                        </div>
+
+                        <!-- Profile View -->
+                        <div v-else-if="currentView === 'profile'" class="fade-in">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <h2>Profile Settings</h2>
+                                <button class="btn btn-secondary" @click="setView('user-dashboard')">
+                                    <i class="fas fa-arrow-left me-2"></i>Back to Dashboard
+                                </button>
+                            </div>
+                            
+                            <div class="row justify-content-center">
+                                <div class="col-md-8">
+                                    <div class="card">
+                                        <div class="card-header">
+                                            <h5><i class="fas fa-user me-2"></i>Personal Information</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <form @submit.prevent="updateProfile()">
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Full Name</label>
+                                                            <input type="text" v-model="profileForm.name" 
+                                                                   class="form-control" required>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Username</label>
+                                                            <input type="text" v-model="profileForm.username" 
+                                                                   class="form-control" readonly>
+                                                            <small class="text-muted">Username cannot be changed</small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Age</label>
+                                                            <input type="number" v-model="profileForm.age" 
+                                                                   class="form-control" min="18" max="100">
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="mb-3">
+                                                            <label class="form-label">Role</label>
+                                                            <input type="text" :value="user.role" 
+                                                                   class="form-control" readonly>
+                                                            <small class="text-muted">Role is system-assigned</small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label">New Password (leave blank to keep current)</label>
+                                                    <input type="password" v-model="profileForm.password" 
+                                                           class="form-control" placeholder="Enter new password">
+                                                </div>
+                                                <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                                    <button type="button" class="btn btn-secondary me-md-2" 
+                                                            @click="resetProfileForm()">
+                                                        Reset
+                                                    </button>
+                                                    <button type="submit" class="btn btn-primary" 
+                                                            :disabled="profileLoading">
+                                                        <span v-if="profileLoading" 
+                                                              class="spinner-border spinner-border-sm me-2"></span>
+                                                        Update Profile
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Account Statistics -->
+                                    <div class="card mt-4">
+                                        <div class="card-header">
+                                            <h5><i class="fas fa-chart-bar me-2"></i>Account Statistics</h5>
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="row text-center">
+                                                <div class="col-md-3">
+                                                    <div class="border rounded p-3">
+                                                        <i class="fas fa-calendar-alt fa-2x text-primary mb-2"></i>
+                                                        <h4>{{ profileStats.totalBookings || 0 }}</h4>
+                                                        <small class="text-muted">Total Bookings</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="border rounded p-3">
+                                                        <i class="fas fa-money-bill-wave fa-2x text-success mb-2"></i>
+                                                        <h4>₹{{ profileStats.totalSpent || 0 }}</h4>
+                                                        <small class="text-muted">Total Spent</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="border rounded p-3">
+                                                        <i class="fas fa-clock fa-2x text-info mb-2"></i>
+                                                        <h4>{{ profileStats.totalHours || 0 }}h</h4>
+                                                        <small class="text-muted">Total Hours</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="border rounded p-3">
+                                                        <i class="fas fa-star fa-2x text-warning mb-2"></i>
+                                                        <h4>{{ profileStats.favoriteLocation || 'None' }}</h4>
+                                                        <small class="text-muted">Favorite Location</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Placeholder for other views -->
+                        <div v-else class="text-center py-5">
+                            <h3>{{ currentView }}</h3>
+                            <p class="text-muted">This view is under construction.</p>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Vue.js Application -->
+    <script>
+        const { createApp } = Vue;
+
+        createApp({
+            data() {
+                return {
+                    // App state
+                    loading: true,
+                    pageLoading: false,
+                    isAuthenticated: false,
+                    user: {},
+                    currentView: 'user-dashboard',
+                    
+                    // Alert system
+                    alert: { message: '', type: 'info' },
+                    
+                    // Auth forms
+                    showRegister: false,
+                    loginLoading: false,
+                    registerLoading: false,
+                    loginForm: { username: '', password: '' },
+                    registerForm: { name: '', age: '', username: '', password: '' },
+                    showLoginPassword: false,
+                    showRegisterPassword: false,
+                    
+                    // Data
+                    adminData: {},
+                    userData: {},
+                    parkingHistory: [],
+                    currentBooking: null,
+                    spotsData: [],
+                    actionLoading: false,
+                    
+                    // Forms
+                    parkingLotForm: {
+                        name: '',
+                        prime_location_name: '',
+                        price: '',
+                        max_spots: '',
+                        address: '',
+                        pincode: ''
+                    },
+                    parkingLotLoading: false,
+                    
+                    // API base URL
+                    apiBase: '/api',
+                    exportingCsv: false,
+                    exportPollTimer: null,
+                    exportTaskId: null,
+                    exportCancelled: false,
+                    liveTimer: null,
+                    chartDebounceTimer: null,
+                    
+                    // Profile data
+                    profileForm: {
+                        name: '',
+                        username: '',
+                        age: '',
+                        password: ''
+                    },
+                    profileLoading: false,
+                    profileStats: {}
+                }
+            },
+            
+            async mounted() {
+                await this.initApp();
+                // Live duration auto-refresh for current booking every 60s
+                this.liveTimer = setInterval(() => {
+                    if (this.userData && this.userData.current_booking) {
+                        // Force Vue to recompute by shallow cloning
+                        this.userData.current_booking = { ...this.userData.current_booking };
+                    }
+                    if (this.currentBooking) {
+                        this.currentBooking = { ...this.currentBooking };
+                    }
+                }, 60000);
+            },
+            
+            methods: {
+                async initApp() {
+                    // Check if user is already logged in
+                    const token = localStorage.getItem('token');
+                    if (token) {
+                        axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+                        try {
+                            const response = await axios.get(`${this.apiBase}/auth/profile`);
+                            this.user = response.data.user;
+                            this.isAuthenticated = true;
+                            const storedView = localStorage.getItem('lastView');
+                            if (storedView) {
+                                this.currentView = storedView;
+                            } else {
+                                this.currentView = this.user.role === 'admin' ? 'admin-dashboard' : 'user-dashboard';
+                            }
+                            await this.loadDashboardData();
+                        } catch (error) {
+                            localStorage.removeItem('token');
+                            delete axios.defaults.headers.common['Authorization'];
+                        }
+                    }
+                    this.loading = false;
+                },
+                
+                async login() {
+                    this.loginLoading = true;
+                    try {
+                        const response = await axios.post(`${this.apiBase}/auth/login`, this.loginForm);
+                        
+                        // Store token and user info
+                        localStorage.setItem('token', response.data.access_token);
+                        axios.defaults.headers.common['Authorization'] = `Bearer ${response.data.access_token}`;
+                        
+                        this.user = response.data.user;
+                        this.isAuthenticated = true;
+                        this.currentView = this.user.role === 'admin' ? 'admin-dashboard' : 'user-dashboard';
+                        
+                        this.showAlert('Login successful!', 'success');
+                        await this.loadDashboardData();
+                        
+                    } catch (error) {
+                        this.showAlert(error.response?.data?.error || 'Login failed', 'danger');
+                    } finally {
+                        this.loginLoading = false;
+                    }
+                },
+                
+                async register() {
+                    this.registerLoading = true;
+                    try {
+                        await axios.post(`${this.apiBase}/auth/register`, this.registerForm);
+                        this.showAlert('Registration successful! Please login.', 'success');
+                        this.showRegister = false;
+                        this.registerForm = { name: '', age: '', username: '', password: '' };
+                    } catch (error) {
+                        this.showAlert(error.response?.data?.error || 'Registration failed', 'danger');
+                    } finally {
+                        this.registerLoading = false;
+                    }
+                },
+                
+                logout() {
+                    localStorage.removeItem('token');
+                    delete axios.defaults.headers.common['Authorization'];
+                    this.isAuthenticated = false;
+                    this.user = {};
+                    this.adminData = {};
+                    this.userData = {};
+                    this.showAlert('Logged out successfully', 'info');
+                    if (this.liveTimer) {
+                        clearInterval(this.liveTimer);
+                        this.liveTimer = null;
+                    }
+                },
+                
+                async setView(view) {
+                    this.currentView = view;
+                    localStorage.setItem('lastView', view);
+                    if (view === 'profile') {
+                        await this.loadProfileData();
+                    } else {
+                        await this.loadDashboardData();
+                    }
+                },
+                
+                async loadDashboardData() {
+                    this.pageLoading = true;
+                    try {
+                        if (this.user.role === 'admin' && this.currentView === 'admin-dashboard') {
+                            const response = await axios.get(`${this.apiBase}/admin/dashboard`);
+                            this.adminData = response.data;
+                            this.$nextTick(() => {
+                                this.renderCharts();
+                            });
+                        } else if (this.user.role === 'user' && (this.currentView === 'user-dashboard' || this.currentView === 'my-bookings')) {
+                            const response = await axios.get(`${this.apiBase}/user/dashboard`);
+                            this.userData = response.data;
+                            this.currentBooking = response.data.current_booking || null;
+                        }
+                    } catch (error) {
+                        this.showAlert('Failed to load dashboard data', 'danger');
+                    } finally {
+                        this.pageLoading = false;
+                    }
+                },
+                
+                async bookSpot(lotId) {
+                    try {
+                        await axios.post(`${this.apiBase}/user/book-spot/${lotId}`);
+                        this.showAlert('Parking spot booked successfully!', 'success');
+                        await this.loadDashboardData();
+                    } catch (error) {
+                        this.showAlert(error.response?.data?.error || 'Booking failed', 'danger');
+                    }
+                },
+                
+                async releaseSpot() {
+                    try {
+                        this.actionLoading = true;
+                        await axios.post(`${this.apiBase}/user/release-spot`);
+                        this.showAlert('Parking spot released successfully!', 'success');
+                        await this.loadDashboardData();
+                        this.currentBooking = null;
+                        // Refresh history silently if on history view
+                        if (this.currentView === 'parking-history') {
+                            this.loadParkingHistory();
+                        }
+                    } catch (error) {
+                        this.showAlert(error.response?.data?.error || 'Release failed', 'danger');
+                    } finally {
+                        this.actionLoading = false;
+                    }
+                },
+
+                async releaseSpotFromView() {
+                    await this.releaseSpot();
+                },
+                
+                renderCharts() {
+                    // Clear existing charts
+                    const existingCharts = Chart.getChart;
+                    if (existingCharts) {
+                        Object.values(Chart.instances).forEach(chart => chart.destroy());
+                    }
+                    
+                    setTimeout(() => {
+                        this.renderAdminCharts();
+                        this.renderUserCharts();
+                    }, 100);
+                },
+                
+                renderAdminCharts() {
+                    // Admin Occupancy Chart (by parking lot)
+                    const occupancyCtx = document.getElementById('occupancyChart');
+                    if (occupancyCtx && this.adminData.parking_lots) {
+                        new Chart(occupancyCtx, {
+                            type: 'bar',
+                            data: {
+                                labels: this.adminData.parking_lots.map(lot => lot.name),
+                                datasets: [{
+                                    label: 'Occupied',
+                                    data: this.adminData.parking_lots.map(lot => 
+                                        lot.max_spots - (lot.available_spots || 0)
+                                    ),
+                                    backgroundColor: 'rgba(220, 53, 69, 0.7)',
+                                    borderColor: 'rgba(220, 53, 69, 1)',
+                                    borderWidth: 1
+                                }, {
+                                    label: 'Available',
+                                    data: this.adminData.parking_lots.map(lot => lot.available_spots || 0),
+                                    backgroundColor: 'rgba(40, 167, 69, 0.7)',
+                                    borderColor: 'rgba(40, 167, 69, 1)',
+                                    borderWidth: 1
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    x: { stacked: true },
+                                    y: { stacked: true, beginAtZero: true }
+                                },
+                                plugins: {
+                                    title: {
+                                        display: true,
+                                        text: 'Parking Lot Occupancy Status'
+                                    }
+                                }
+                            }
+                        });
+                    }
+                    
+                    // Quick Stats Doughnut Chart
+                    const quickStatsCtx = document.getElementById('quickStatsChart');
+                    if (quickStatsCtx && this.adminData.statistics) {
+                        new Chart(quickStatsCtx, {
+                            type: 'doughnut',
+                            data: {
+                                labels: ['Occupied', 'Available'],
+                                datasets: [{
+                                    data: [
+                                        this.adminData.statistics.occupied_spots || 0,
+                                        this.adminData.statistics.available_spots || 0
+                                    ],
+                                    backgroundColor: ['#dc3545', '#28a745'],
+                                    borderWidth: 2
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: {
+                                        position: 'bottom'
+                                    }
+                                }
+                            }
+                        });
+                    }
+                    
+                    // Booking Trends Line Chart
+                    const trendsCtx = document.getElementById('trendsChart');
+                    if (trendsCtx) {
+                        // Generate sample trend data
+                        const last7Days = [];
+                        const trendData = [];
+                        for (let i = 6; i >= 0; i--) {
+                            const date = new Date();
+                            date.setDate(date.getDate() - i);
+                            last7Days.push(date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+                            trendData.push(Math.floor(Math.random() * 50) + 10); // Sample data
+                        }
+                        
+                        new Chart(trendsCtx, {
+                            type: 'line',
+                            data: {
+                                labels: last7Days,
+                                datasets: [{
+                                    label: 'Daily Bookings',
+                                    data: trendData,
+                                    backgroundColor: 'rgba(54, 162, 235, 0.1)',
+                                    borderColor: 'rgba(54, 162, 235, 1)',
+                                    borderWidth: 2,
+                                    fill: true,
+                                    tension: 0.4
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    y: { beginAtZero: true }
+                                },
+                                plugins: {
+                                    title: {
+                                        display: true,
+                                        text: 'Last 7 Days Booking Trends'
+                                    }
+                                }
+                            }
+                        });
+                    }
+                },
+                
+                renderUserCharts() {
+                    if (this.chartDebounceTimer) clearTimeout(this.chartDebounceTimer);
+                    this.chartDebounceTimer = setTimeout(() => {
+                    // User History Chart
+                    const historyCtx = document.getElementById('historyChart');
+                    if (historyCtx && this.parkingHistory && this.parkingHistory.length > 0) {
+                        let labels = [];
+                        let dataSet = [];
+                        if (this.parkingHistory.length < 15) {
+                            // Last 7 days
+                            const dayMap = {};
+                            const today = new Date();
+                            for (let i = 6; i >= 0; i--) {
+                                const d = new Date(today);
+                                d.setDate(d.getDate() - i);
+                                const key = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                                dayMap[key] = 0;
+                            }
+                            this.parkingHistory.forEach(b => {
+                                if (b.parking_timestamp) {
+                                    const d = new Date(b.parking_timestamp);
+                                    const key = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                                    if (key in dayMap) dayMap[key] += 1;
+                                }
+                            });
+                            labels = Object.keys(dayMap);
+                            dataSet = labels.map(l => dayMap[l]);
+                        } else {
+                            const monthly = {};
+                            this.parkingHistory.forEach(b => {
+                                if (b.parking_timestamp) {
+                                    const d = new Date(b.parking_timestamp);
+                                    const key = d.toLocaleDateString('en-US', { year: 'numeric', month: 'short' });
+                                    monthly[key] = (monthly[key] || 0) + 1;
+                                }
+                            });
+                            labels = Object.keys(monthly).slice(-6);
+                            dataSet = labels.map(l => monthly[l]);
+                        }
+                        
+                        new Chart(historyCtx, {
+                            type: 'bar',
+                            data: {
+                                labels: labels,
+                                datasets: [{
+                                    label: 'Bookings',
+                                    data: dataSet,
+                                    backgroundColor: 'rgba(75, 192, 192, 0.6)',
+                                    borderColor: 'rgba(75, 192, 192, 1)',
+                                    borderWidth: 1
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                scales: {
+                                    y: { beginAtZero: true }
+                                },
+                                plugins: {
+                                    title: {
+                                        display: true,
+                                        text: this.parkingHistory.length < 15 ? 'Last 7 Days Booking History' : 'Monthly Booking History'
+                                    }
+                                }
+                            }
+                        });
+                    }
+                    }, this.parkingHistory.length > 200 ? 300 : 50);
+                },
+                
+                showAlert(message, type) {
+                    this.alert = { message, type };
+                    setTimeout(() => {
+                        this.clearAlert();
+                    }, 5000);
+                },
+                
+                clearAlert() {
+                    this.alert = { message: '', type: 'info' };
+                },
+                
+                formatDateTime(timestamp) {
+                    return new Date(timestamp).toLocaleString();
+                },
+                
+                formatDate(timestamp) {
+                    return new Date(timestamp).toLocaleDateString();
+                },
+                
+                calculateDuration(startTime) {
+                    const start = new Date(startTime);
+                    const now = new Date();
+                    const diffMs = now - start;
+                    const hours = Math.floor(diffMs / (1000 * 60 * 60));
+                    const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+                    return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+                },
+                
+                calculateBookingDuration(booking) {
+                    if (!booking.parking_timestamp) return 'N/A';
+                    const start = new Date(booking.parking_timestamp);
+                    const end = booking.leaving_timestamp ? new Date(booking.leaving_timestamp) : new Date();
+                    const diffMs = end - start;
+                    const hours = Math.floor(diffMs / (1000 * 60 * 60));
+                    const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+                    return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m`;
+                },
+                
+                calculateTotalSpent() {
+                    if (!this.parkingHistory) return '0';
+                    return this.parkingHistory.reduce((total, booking) => {
+                        return total + (booking.total_cost || booking.parking_cost || 0);
+                    }, 0);
+                },
+                
+                calculateTotalHours() {
+                    if (!this.parkingHistory) return '0';
+                    let totalMinutes = 0;
+                    this.parkingHistory.forEach(booking => {
+                        if (booking.parking_timestamp) {
+                            const start = new Date(booking.parking_timestamp);
+                            const end = booking.leaving_timestamp ? new Date(booking.leaving_timestamp) : new Date();
+                            totalMinutes += (end - start) / (1000 * 60);
+                        }
+                    });
+                    return Math.floor(totalMinutes / 60);
+                },
+                
+                getFavoriteLocation() {
+                    if (!this.parkingHistory || this.parkingHistory.length === 0) return 'None';
+                    const locationCounts = {};
+                    this.parkingHistory.forEach(booking => {
+                        const location = booking.lot_name || 'Unknown';
+                        locationCounts[location] = (locationCounts[location] || 0) + 1;
+                    });
+                    return Object.keys(locationCounts).reduce((a, b) => 
+                        locationCounts[a] > locationCounts[b] ? a : b
+                    ) || 'None';
+                },
+                
+                sortLots(criteria) {
+                    if (!this.userData.parking_lots) return;
+                    if (criteria === 'price') {
+                        this.userData.parking_lots.sort((a, b) => a.price - b.price);
+                    } else if (criteria === 'availability') {
+                        this.userData.parking_lots.sort((a, b) => (b.available_spots || 0) - (a.available_spots || 0));
+                    }
+                },
+                
+                async createParkingLot() {
+                    this.parkingLotLoading = true;
+                    try {
+                        const response = await axios.post(`${this.apiBase}/admin/parking-lots`, this.parkingLotForm);
+                        this.showAlert('Parking lot created successfully!', 'success');
+                        this.parkingLotForm = {
+                            name: '',
+                            prime_location_name: '',
+                            price: '',
+                            max_spots: '',
+                            address: '',
+                            pincode: ''
+                        };
+                        await this.loadDashboardData();
+                        this.setView('admin-dashboard');
+                    } catch (error) {
+                        this.showAlert(error.response?.data?.message || 'Failed to create parking lot', 'danger');
+                    }
+                    this.parkingLotLoading = false;
+                },
+                
+                async editParkingLot(lot) {
+                    // Simple edit - you can enhance this with a modal or form
+                    this.parkingLotForm = { ...lot };
+                    this.setView('new-parking-lot');
+                },
+                
+                async deleteParkingLot(lotId) {
+                    if (!confirm('Are you sure you want to delete this parking lot?')) return;
+                    try {
+                        await axios.delete(`${this.apiBase}/admin/parking-lots/${lotId}`);
+                        this.showAlert('Parking lot deleted successfully!', 'success');
+                        await this.loadDashboardData();
+                    } catch (error) {
+                        this.showAlert(error.response?.data?.message || 'Failed to delete parking lot', 'danger');
+                    }
+                },
+                
+                async loadSpotStatus() {
+                    try {
+                        const response = await axios.get(`${this.apiBase}/admin/spots-status`);
+                        this.spotsData = response.data.spots || [];
+                    } catch (error) {
+                        this.showAlert('Failed to load spot status', 'danger');
+                    }
+                },
+                
+                async loadParkingHistory() {
+                    try {
+                        const response = await axios.get(`${this.apiBase}/user/parking-history`);
+                        this.parkingHistory = response.data.history || [];
+                        this.$nextTick(() => this.renderUserCharts());
+                    } catch (error) {
+                        this.showAlert('Failed to load parking history', 'danger');
+                    }
+                },
+
+                async exportCsv() {
+                    if (this.exportingCsv) return;
+                    this.exportingCsv = true;
+                    this.exportCancelled = false;
+                    this.exportTaskId = null;
+                    try {
+                        const res = await axios.post(`${this.apiBase}/user/export-csv`);
+                        if (res.data.mode === 'sync' && res.data.download_url) {
+                            this.showAlert('CSV ready. Downloading...', 'success');
+                            window.open(res.data.download_url, '_blank');
+                        } else if (res.data.task_id) {
+                            this.exportTaskId = res.data.task_id;
+                            this.showAlert('CSV export started. Waiting for completion...', 'info');
+                            this.pollExport(res.data.task_id, 0);
+                        } else {
+                            this.showAlert('Unexpected export response', 'warning');
+                            this.exportingCsv = false;
+                        }
+                    } catch (e) {
+                        this.showAlert('CSV export failed', 'danger');
+                        this.exportingCsv = false;
+                    }
+                },
+                cancelExport() {
+                    if (!this.exportingCsv) return;
+                    this.exportCancelled = true;
+                    this.exportingCsv = false;
+                    this.exportTaskId = null;
+                    this.showAlert('CSV export cancelled', 'info');
+                },
+                async pollExport(taskId, attempt) {
+                    if (this.exportCancelled) return;
+                    if (attempt > 40) {
+                        this.showAlert('CSV export took too long', 'warning');
+                        this.exportingCsv = false;
+                        return;
+                    }
+                    try {
+                        const res = await axios.get(`${this.apiBase}/user/export-status/${taskId}`);
+                        if (res.data.status === 'SUCCESS' && res.data.download_url) {
+                            this.showAlert('CSV ready. Downloading...', 'success');
+                            window.open(res.data.download_url, '_blank');
+                            this.exportingCsv = false;
+                            return;
+                        } else if (res.data.status === 'FAILURE') {
+                            this.showAlert('CSV export failed', 'danger');
+                            this.exportingCsv = false;
+                            return;
+                        }
+                        setTimeout(() => this.pollExport(taskId, attempt + 1), 2000);
+                    } catch (e) {
+                        setTimeout(() => this.pollExport(taskId, attempt + 1), 3000);
+                    }
+                },
+                
+                async updateProfile() {
+                    this.profileLoading = true;
+                    try {
+                        const updateData = {
+                            name: this.profileForm.name,
+                            age: parseInt(this.profileForm.age)
+                        };
+                        if (this.profileForm.password) {
+                            updateData.password = this.profileForm.password;
+                        }
+                        
+                        await axios.put(`${this.apiBase}/auth/profile`, updateData);
+                        this.showAlert('Profile updated successfully!', 'success');
+                        
+                        // Update user object
+                        this.user.name = this.profileForm.name;
+                        this.profileForm.password = ''; // Clear password field
+                    } catch (error) {
+                        this.showAlert(error.response?.data?.error || 'Failed to update profile', 'danger');
+                    } finally {
+                        this.profileLoading = false;
+                    }
+                },
+                
+                resetProfileForm() {
+                    this.profileForm = {
+                        name: this.user.name || '',
+                        username: this.user.username || '',
+                        age: this.user.age || '',
+                        password: ''
+                    };
+                },
+                
+                async loadProfileData() {
+                    try {
+                        // Load current profile
+                        const profileResponse = await axios.get(`${this.apiBase}/auth/profile`);
+                        const profile = profileResponse.data.user;
+                        
+                        this.profileForm = {
+                            name: profile.name || '',
+                            username: profile.username || '',
+                            age: profile.age || '',
+                            password: ''
+                        };
+                        
+                        // Load profile statistics (reuse parking history logic)
+                        if (this.user.role === 'user') {
+                            const historyResponse = await axios.get(`${this.apiBase}/user/parking-history`);
+                            const history = historyResponse.data.history || [];
+                            
+                            const totalBookings = history.length;
+                            const totalSpent = history.reduce((sum, booking) => sum + (booking.total_cost || booking.parking_cost || 0), 0);
+                            const totalMinutes = history.reduce((sum, booking) => {
+                                if (booking.parking_timestamp) {
+                                    const start = new Date(booking.parking_timestamp);
+                                    const end = booking.leaving_timestamp ? new Date(booking.leaving_timestamp) : new Date();
+                                    return sum + (end - start) / (1000 * 60);
+                                }
+                                return sum;
+                            }, 0);
+                            const totalHours = Math.floor(totalMinutes / 60);
+                            
+                            // Find favorite location
+                            const locationCounts = {};
+                            history.forEach(booking => {
+                                const location = booking.lot_name || 'Unknown';
+                                locationCounts[location] = (locationCounts[location] || 0) + 1;
+                            });
+                            const favoriteLocation = Object.keys(locationCounts).length > 0 
+                                ? Object.keys(locationCounts).reduce((a, b) => locationCounts[a] > locationCounts[b] ? a : b)
+                                : 'None';
+                            
+                            this.profileStats = {
+                                totalBookings,
+                                totalSpent: Math.round(totalSpent * 100) / 100,
+                                totalHours,
+                                favoriteLocation
+                            };
+                        }
+                    } catch (error) {
+                        this.showAlert('Failed to load profile data', 'danger');
+                    }
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

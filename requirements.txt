@@ -1,0 +1,11 @@
+# Vehicle Parking App V2 - MAD-2 Requirements
+
+Flask==2.3.3
+Flask-CORS==4.0.0
+Flask-JWT-Extended==4.5.2
+redis==4.6.0
+celery==5.3.1
+APScheduler==3.10.4
+requests==2.31.0
+python-dotenv==1.0.0
+Werkzeug==2.3.7

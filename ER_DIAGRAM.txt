@@ -1,0 +1,20 @@
+ER Diagram (text)
+
+Tables:
+
+users(id, username, password, name, age, role, email)
+parking_lots(id, name, prime_location_name, price, address, pincode, max_spots)
+parking_spots(id, lot_id -> parking_lots.id, status)
+reservations(id, spot_id -> parking_spots.id, user_id -> users.id, parking_timestamp, leaving_timestamp, parking_cost)
+
+Relations:
+- users (1) <-> (M) reservations
+- parking_lots (1) <-> (M) parking_spots
+- parking_spots (1) <-> (M) reservations
+
+SQL snippets:
+
+CREATE TABLE users (..., email TEXT);
+CREATE TABLE parking_lots (...);
+CREATE TABLE parking_spots (..., lot_id INTEGER REFERENCES parking_lots(id));
+CREATE TABLE reservations (..., spot_id INTEGER REFERENCES parking_spots(id), user_id INTEGER REFERENCES users(id));

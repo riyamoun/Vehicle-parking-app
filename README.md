@@ -280,6 +280,60 @@ GOOGLE_CHAT_WEBHOOK=your-webhook-url
 5. **Implement real-time** WebSocket updates
 6. **Add payment integration** (optional)
 
----
+## Run for Viva (quick integration)
+
+If you want to run the app with Redis and Celery locally for a full demo (recommended for the viva), use the provided `docker-compose.yml` to bring up Redis and a worker.
+
+1. Start Redis + Celery worker using Docker Compose (from project root):
+
+```powershell
+docker compose up -d redis
+docker compose up -d celery_worker
+```
+
+2. Install Python dependencies and start the Flask app:
+
+```powershell
+python -m pip install -r requirements.txt
+# Start the Flask app
+python app.py
+```
+
+3. Visit http://localhost:5000 and use the demo admin account:
+
+- username: `admin`
+- password: `admin123`
+
+Notes:
+- If Docker is not available, you can run Redis locally and start a Celery worker with:
+
+```powershell
+# Start Redis manually (Windows) or via Docker
+# Then in the project folder:
+celery -A tasks.celery worker --loglevel=info
+```
+
+This setup will enable fully asynchronous CSV exports and background reports during the viva.
+
+## Demo helper scripts
+
+There are small PowerShell scripts under `scripts/` to help with demo setup and checks:
+
+- `scripts/start-demo.ps1` — start Flask, and optionally Docker services (pass `-WithDocker`)
+- `scripts/stop-demo.ps1` — stop Docker services and kill demo Python processes (best-effort)
+- `scripts/pre_demo_check.ps1` — run a pre-demo integration check using `integration_test_client.py`
+
+Example (PowerShell):
+
+```powershell
+# Start services (attempt Docker if available) and Flask
+.\scripts\start-demo.ps1 -WithDocker
+
+# Run a pre-demo check
+.\scripts\pre_demo_check.ps1
+
+# After the demo, stop services
+.\scripts\stop-demo.ps1 -WithDocker
+```
 
 **Ready for MAD-2 submission!** 🎉

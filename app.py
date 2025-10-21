@@ -21,6 +21,8 @@ def create_app():
     # Initialize extensions
     CORS(app)
     jwt = JWTManager(app)
+    # JWT Manager set up; limiter will be configured after Redis initialization so
+    # it can use Redis storage when available (recommended).
     
     # JWT Error Handlers with enhanced logging
     @jwt.expired_token_loader
@@ -47,11 +49,13 @@ def create_app():
         return user
     
     # Initialize Redis (with fallback)
+    redis_available = False
     try:
         import redis
         app.redis = redis.from_url(os.getenv('REDIS_URL', 'redis://localhost:6379/0'))
         # Test connection
         app.redis.ping()
+        redis_available = True
         print("✅ Redis connected successfully!")
     except Exception as e:
         print(f"⚠️ Redis not available: {e}")
@@ -64,6 +68,24 @@ def create_app():
             'delete': lambda self, key: None,
             'ping': lambda self: True
         })()
+
+    # Optionally initialize Flask-Limiter if installed. Initialize after Redis so
+    # a Redis storage backend can be used for rate limiting when available.
+    try:
+        from flask_limiter import Limiter
+        from flask_limiter.util import get_remote_address
+        # Use Redis storage only if Redis connection is verified; otherwise use in-memory storage
+        if redis_available:
+            storage = os.getenv('REDIS_URL', 'redis://localhost:6379/0')
+        else:
+            storage = 'memory://'
+
+        limiter = Limiter(key_func=get_remote_address, storage_uri=storage,
+                          default_limits=["200 per day", "50 per hour"]) 
+        limiter.init_app(app)
+        app.limiter = limiter
+    except Exception:
+        app.limiter = None
     
     # Initialize database
     init_db()
@@ -75,6 +97,16 @@ def create_app():
     except Exception as e:
         print(f"⚠️ DB migration skipped/failed: {e}")
     create_admin()
+
+    # EXPORT_DIR config for task-generated files
+    export_dir = os.path.abspath(os.getenv('EXPORT_DIR', os.path.join(app.instance_path, 'exports')))
+    os.makedirs(export_dir, exist_ok=True)
+    app.config['EXPORT_DIR'] = export_dir
+    # Export to environment so tasks (which read os.getenv) use the same directory
+    try:
+        os.environ['EXPORT_DIR'] = export_dir
+    except Exception:
+        pass
     
     # Register API blueprints
     from api.auth import auth_bp
@@ -88,11 +120,27 @@ def create_app():
     app.register_blueprint(parking_bp, url_prefix='/api/parking')
     
     # Debug endpoint to check database
-    @app.route('/api/debug/db')
-    def debug_db():
+    from flask_jwt_extended import get_jwt_identity, jwt_required
+
+    def is_admin(user_id: int) -> bool:
         from database import get_db
         db = get_db()
-        users = db.execute('SELECT * FROM users').fetchall()
+        u = db.execute('SELECT role FROM users WHERE id = ?', (user_id,)).fetchone()
+        return bool(u and u['role'] == 'admin')
+
+    @app.route('/api/debug/db')
+    @jwt_required()
+    def debug_db():
+        try:
+            user_id = int(get_jwt_identity())
+            if not is_admin(user_id):
+                return jsonify({'error': 'Admin access required'}), 403
+        except Exception:
+            return jsonify({'error': 'Unauthorized'}), 401
+
+        from database import get_db
+        db = get_db()
+        users = db.execute('SELECT id, username, name, role FROM users').fetchall()
         lots = db.execute('SELECT * FROM parking_lots').fetchall()
         spots = db.execute('SELECT * FROM parking_spots').fetchall()
         return jsonify({

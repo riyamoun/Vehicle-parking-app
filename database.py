@@ -1,11 +1,22 @@
 import sqlite3
-import hashlib
+from werkzeug.security import generate_password_hash, check_password_hash
 
 # SQLite helpers for better concurrency on Windows and small apps
 SQLITE_TIMEOUT_SECS = 10
 
-def hash_password(password):
-    return hashlib.sha256(password.encode()).hexdigest()
+def hash_password(password: str) -> str:
+    """Generate a salted password hash using Werkzeug (PBKDF2 by default).
+
+    Keeps function name for backwards compatibility with existing code.
+    """
+    return generate_password_hash(password)
+
+def verify_password(stored_hash: str, password: str) -> bool:
+    """Verify a plaintext password against the stored hash."""
+    try:
+        return check_password_hash(stored_hash, password)
+    except Exception:
+        return False
 
 def init_db():
     conn = sqlite3.connect('parking.db', timeout=SQLITE_TIMEOUT_SECS, check_same_thread=False)
@@ -24,7 +35,8 @@ def init_db():
         password TEXT NOT NULL,
         name TEXT NOT NULL,
         age INTEGER NOT NULL,
-        role TEXT NOT NULL
+        role TEXT NOT NULL,
+        email TEXT
     )''')
     c.execute('''CREATE TABLE IF NOT EXISTS parking_lots (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -53,14 +65,20 @@ def init_db():
     )''')
     conn.commit()
 
+    # Ensure lightweight migrations run for older DB files before inserting sample data
+    try:
+        migrate_db()
+    except Exception:
+        pass
+
     # Add sample data if tables are empty
     if c.execute('SELECT COUNT(*) FROM users').fetchone()[0] == 0:
-        c.execute('INSERT INTO users (username, password, name, age, role) VALUES (?, ?, ?, ?, ?)', 
-                 ('admin', hash_password('admin123'), 'Admin', 30, 'admin'))
-        c.execute('INSERT INTO users (username, password, name, age, role) VALUES (?, ?, ?, ?, ?)', 
-                 ('user1', hash_password('user1234'), 'Amit Kumar', 25, 'user'))
-        c.execute('INSERT INTO users (username, password, name, age, role) VALUES (?, ?, ?, ?, ?)', 
-                 ('user2', hash_password('user5678'), 'Priya Singh', 28, 'user'))
+        c.execute('INSERT INTO users (username, password, name, age, role, email) VALUES (?, ?, ?, ?, ?, ?)', 
+                 ('admin', hash_password('admin123'), 'Admin', 30, 'admin', 'admin@example.com'))
+        c.execute('INSERT INTO users (username, password, name, age, role, email) VALUES (?, ?, ?, ?, ?, ?)', 
+                 ('user1', hash_password('user1234'), 'Amit Kumar', 25, 'user', 'amit.kumar@example.com'))
+        c.execute('INSERT INTO users (username, password, name, age, role, email) VALUES (?, ?, ?, ?, ?, ?)', 
+                 ('user2', hash_password('user5678'), 'Priya Singh', 28, 'user', 'priya.singh@example.com'))
     if c.execute('SELECT COUNT(*) FROM parking_lots').fetchone()[0] == 0:
         lots = [
             ('Central Mall', 'Connaught Place', 50.0, 'Main Road, City Center', '110001', 10),
@@ -118,6 +136,14 @@ def migrate_db():
     if not has_column('reservations', 'leaving_timestamp'):
         try:
             c.execute('ALTER TABLE reservations ADD COLUMN leaving_timestamp TEXT')
+            conn.commit()
+        except Exception:
+            pass
+
+    # Ensure users.email exists independently
+    if not has_column('users', 'email'):
+        try:
+            c.execute('ALTER TABLE users ADD COLUMN email TEXT')
             conn.commit()
         except Exception:
             pass

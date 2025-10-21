@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify, current_app
+from flask import Blueprint, request, jsonify, current_app, send_from_directory
 from flask_jwt_extended import jwt_required, get_jwt_identity
 from database import get_db
 import json
@@ -293,7 +293,9 @@ def export_csv():
     except Exception:
         # Synchronous fallback
         try:
-            result = trigger_csv_export.apply(args=[user_id]).get()
+            # Use sync helper when Celery is not available
+            from tasks import export_csv_sync
+            result = export_csv_sync(user_id)
             if result.get('status') == 'completed':
                 return jsonify({
                     'message': 'CSV export completed',
@@ -337,7 +339,8 @@ def download_export(filename):
     from werkzeug.utils import secure_filename
     import os
     safe_name = secure_filename(filename)
-    export_dir = os.path.abspath(os.path.join(current_app.root_path, '..', 'exports'))
+    # Use configured EXPORT_DIR from app config if available
+    export_dir = current_app.config.get('EXPORT_DIR') or os.path.abspath(os.path.join(current_app.root_path, '..', 'exports'))
     file_path = os.path.join(export_dir, safe_name)
     if not os.path.isfile(file_path):
         return jsonify({'error': 'File not found'}), 404

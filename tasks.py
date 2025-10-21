@@ -49,10 +49,11 @@ def trigger_csv_export(self, user_id):
         
         # Create CSV file
         filename = f'parking_history_{user_id}_{datetime.now().strftime("%Y%m%d_%H%M%S")}.csv'
-        filepath = os.path.join('exports', filename)
-        
-        # Create exports directory if it doesn't exist
-        os.makedirs('exports', exist_ok=True)
+
+        # Determine export directory from environment or default
+        export_dir = os.getenv('EXPORT_DIR', os.path.join(os.getcwd(), 'exports'))
+        os.makedirs(export_dir, exist_ok=True)
+        filepath = os.path.join(export_dir, filename)
         
         with open(filepath, 'w', newline='', encoding='utf-8') as csvfile:
             writer = csv.writer(csvfile)
@@ -108,6 +109,78 @@ def trigger_csv_export(self, user_id):
         
     except Exception as exc:
         print(f"CSV export failed: {exc}")
+        return {'status': 'failed', 'error': str(exc)}
+
+
+def export_csv_sync(user_id):
+    """Synchronous CSV export helper used when Celery/broker is unavailable.
+
+    Returns the same structure as the Celery task result.
+    """
+    try:
+        db = get_db()
+        reservations = db.execute('''
+            SELECT r.id, r.parking_timestamp, r.leaving_timestamp, r.parking_cost,
+                   ps.id as spot_id, pl.name as lot_name, pl.address, 
+                   u.name as user_name, u.username
+            FROM reservations r 
+            JOIN parking_spots ps ON r.spot_id = ps.id 
+            JOIN parking_lots pl ON ps.lot_id = pl.id 
+            JOIN users u ON r.user_id = u.id
+            WHERE r.user_id = ? 
+            ORDER BY r.parking_timestamp DESC
+        ''', (user_id,)).fetchall()
+
+        filename = f'parking_history_{user_id}_{datetime.now().strftime("%Y%m%d_%H%M%S")}.csv'
+        export_dir = os.getenv('EXPORT_DIR', os.path.join(os.getcwd(), 'exports'))
+        os.makedirs(export_dir, exist_ok=True)
+        filepath = os.path.join(export_dir, filename)
+
+        with open(filepath, 'w', newline='', encoding='utf-8') as csvfile:
+            writer = csv.writer(csvfile)
+            writer.writerow([
+                'Reservation ID', 'User Name', 'Username', 'Lot Name', 'Lot Address',
+                'Spot ID', 'Parking Time', 'Leaving Time', 'Duration (Hours)', 
+                'Cost', 'Status'
+            ])
+
+            for reservation in reservations:
+                duration = ''
+                status = 'Completed'
+                if reservation['leaving_timestamp']:
+                    parking_time = datetime.fromisoformat(reservation['parking_timestamp'])
+                    leaving_time = datetime.fromisoformat(reservation['leaving_timestamp'])
+                    duration = round((leaving_time - parking_time).total_seconds() / 3600, 2)
+                else:
+                    status = 'Active'
+
+                writer.writerow([
+                    reservation['id'],
+                    reservation['user_name'],
+                    reservation['username'],
+                    reservation['lot_name'],
+                    reservation['address'],
+                    reservation['spot_id'],
+                    reservation['parking_timestamp'],
+                    reservation['leaving_timestamp'] or 'Still Active',
+                    duration,
+                    reservation['parking_cost'],
+                    status
+                ])
+
+        try:
+            send_csv_export_notification(user_id, filepath)
+        except Exception:
+            pass
+
+        return {
+            'status': 'completed',
+            'filename': filename,
+            'download_url': f'/api/user/download/{filename}',
+            'total_records': len(reservations)
+        }
+
+    except Exception as exc:
         return {'status': 'failed', 'error': str(exc)}
 
 @celery.task
@@ -260,7 +333,8 @@ def send_monthly_report_email(user, report_data, report_month):
         msg = MIMEMultipart('alternative')
         msg['Subject'] = f"Monthly Parking Report - {report_month.strftime('%B %Y')}"
         msg['From'] = email_user
-        msg['To'] = f"{user['username']}@example.com"  # Replace with actual email field
+        recipient = user.get('email') or f"{user['username']}@example.com"
+        msg['To'] = recipient
         
         # Add HTML content
         html_part = MIMEText(html_report, 'html')
@@ -283,7 +357,14 @@ def send_csv_export_notification(user_id, filepath):
     """Send notification about CSV export completion"""
     # This could be email, webhook, or in-app notification
     # For now, just log it
-    print(f"CSV export completed for user {user_id}: {filepath}")
+    # Try to look up user's email and send a simple notification if configured
+    try:
+        db = get_db()
+        user = db.execute('SELECT username, email FROM users WHERE id = ?', (user_id,)).fetchone()
+        recipient = (user['email'] if user and user['email'] else f"{user['username']}@example.com") if user else None
+        print(f"CSV export completed for user {user_id}: {filepath} (notify: {recipient})")
+    except Exception:
+        print(f"CSV export completed for user {user_id}: {filepath}")
 
 def generate_html_report(user, report_data, report_month):
     """Generate HTML report for monthly activity"""
